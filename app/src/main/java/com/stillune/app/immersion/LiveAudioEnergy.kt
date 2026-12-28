@@ -54,7 +54,7 @@ fun liveAudioEnergy(sessionId: Int) = callbackFlow {
                     val now = System.nanoTime()
                     val dt = if (lastCapture == 0L) .025f else (now - lastCapture) / 1e9f
                     lastCapture = now
-                    trySend(rhythm.update(rms, dt, now))
+                    trySend(rhythm.update(rms, dt, now).copy(bands = flowBands(waveform, samplingRate / 1000)))
                     } catch (_: RuntimeException) {
                         // OEM callbacks may already be queued when an effect is disabled.
                         // A released native handle must never escape onto the UI looper.

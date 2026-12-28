@@ -1,0 +1,69 @@
+{
+  "version": "0.25.0",
+  "versionCode": 48,
+  "unitTests": 41,
+  "artifacts": [
+    {
+      "name": "Stillune-0.25.0-arm64-debug.apk",
+      "bytes": 75323563,
+      "sha256": "7274d73e3d6cf9279edf93600fa6806f0760e94a2b98573874e0db43af889020",
+      "abis": [
+        "arm64-v8a"
+      ],
+      "signer_sha256": "ec952e205f9c487f588f9a74ead304334bac3aab769d011fb043817a54924121"
+    },
+    {
+      "name": "Stillune-0.25.0-universal-debug.apk",
+      "bytes": 230231202,
+      "sha256": "6d1fe7699a13e669089b0b0744a25bfd8567d7d2a4f1bbd498d6884c449d6450",
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "signer_sha256": "ec952e205f9c487f588f9a74ead304334bac3aab769d011fb043817a54924121"
+    }
+  ],
+  "originalSigningCertificatePreserved": true,
+  "identicalDexAcrossAbis": true,
+  "androidInstrumentationTestsPassed": 26,
+  "device": "Android API 36 x86_64 emulator",
+  "instrumentationTests": [
+    "com.stillune.app.MiniPlayerGlassUiTest#auroraMovesOnlyWhilePlayingWithoutAudioPermission",
+    "com.stillune.app.MiniPlayerGlassUiTest#straightEdgesBlendIntoTheBackdropWhileTheFaceStillFollowsIt",
+    "com.stillune.app.MiniPlayerGlassUiTest#lightFollowsTouchAndReleases",
+    "com.stillune.app.LyricsUiTest#singleTapReturnsToCoverAndDoubleTapStillSeeks",
+    "com.stillune.app.LyricsUiTest#activeLineIsHighlightedAndTappingAnotherLineSeeks",
+    "com.stillune.app.ImmersionUiTest#rippleRimsBrightenDarkBackdropsAndShadeLightBackdrops",
+    "com.stillune.app.ImmersionUiTest#realAttackEventChangesTheRenderedRippleField",
+    "com.stillune.app.ImmersionUiTest#repeatedEffectSwitchesAndExplicitExitStayStable",
+    "com.stillune.app.ImmersionUiTest#curlShaderResamplesTheCoverAndClearsWhenTheWakeExpires",
+    "com.stillune.app.ImmersionUiTest#silentRippleSceneFitsArtworkAndCalmsWhenMotionIsReduced",
+    "com.stillune.app.ImmersionUiTest#controlsStartHiddenWakeOnTapHideAfterTenSecondsAndTripleTapExits",
+    "com.stillune.app.ImmersionUiTest#mosaicGpuRespondsToMusicAndSilentHandMotionAndRespectsReducedMotion",
+    "com.stillune.app.ImmersionUiTest#flowGpuRespondsToMusicAndSilentHandMotionAndRespectsReducedMotion",
+    "com.stillune.app.AlbumDeckUiTest#reverseSwipeWrapsBetweenFirstAndLastInLoop",
+    "com.stillune.app.AlbumDeckUiTest#firstPickerResultUpdatesTheAlreadyRenderedCard",
+    "com.stillune.app.AlbumDeckUiTest#plainTextBackStartsWithFirstLine",
+    "com.stillune.app.AlbumDeckUiTest#shortDragSpringsBackAndCommittedDragsAdvanceOnlyOnce",
+    "com.stillune.app.AlbumDeckUiTest#neighboringCardKeepsItsIdentityWhenPromotedByTransport",
+    "com.stillune.app.AlbumDeckUiTest#compactDeckSupportsSwipeWithoutACornerZone",
+    "com.stillune.app.AlbumDeckUiTest#consecutiveTransportStepsAnimateTheCurrentCardOnEveryPress",
+    "com.stillune.app.AlbumDeckUiTest#transportAnimatesDeckBeforeCommittingAndWraps",
+    "com.stillune.app.AlbumDeckUiTest#tapAnywhereOnCoverFlipsAndLyricTapReturns",
+    "com.stillune.app.AlbumDeckUiTest#longPressManagesPhotosAndPreferredPhotoStaysOnSideCard",
+    "com.stillune.app.HearingUiTest#knowledgeReaderSupportsFavoriteAndClosesWithoutAutoplay",
+    "com.stillune.app.HearingUiTest#shelfFiltersReadAndFavoritesAndOffersImport",
+    "com.stillune.app.HearingUiTest#listeningCalendarSelectsDatesAndShowsTheirBreakdown"
+  ],
+  "verified": [
+    "Android lint: 0 errors, 52 warnings",
+    "Aurora animation and pause, glass spotlight tracking, lyric gestures, GPU flow and motion fallback, repeated immersion switches"
+  ],
+  "limitations": [
+    "Emulator sessions ended unexpectedly including a host access violation (0xC0000005). Counts combine 23 individual passes on SwiftShader and separately completed hearing UI tests.",
+    "No physical-device frame time, power or thermal measurements. Android 8–12 fallback not exercised on device. Flow uses procedural texture distortion and approximate frequency bands.",
+    "1 of 27 targeted tests could not complete due to emulator exit during HearingUiTest#healthIsThirdDestinationAndControlsAreHonestAndOperable. One separate cold-start attempt timed out before tests began."
+  ]
+}

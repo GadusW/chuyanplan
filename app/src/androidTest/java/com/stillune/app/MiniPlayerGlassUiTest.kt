@@ -12,6 +12,8 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.performTouchInput
+import com.stillune.app.ui.spotlight
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
@@ -28,6 +30,55 @@ import kotlin.math.abs
 @SdkSuppress(minSdkVersion = 33)
 class MiniPlayerGlassUiTest {
     @get:Rule val compose = createComposeRule()
+
+    @Test fun auroraMovesOnlyWhilePlayingWithoutAudioPermission() {
+        val playing = mutableStateOf(false)
+        val cover = android.graphics.Bitmap.createBitmap(64, 64, android.graphics.Bitmap.Config.ARGB_8888)
+        cover.eraseColor(android.graphics.Color.RED)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            GlassScene(cover, aurora = true, playing = playing.value) {
+                Box(Modifier.fillMaxSize().testTag("sky"))
+            }
+        }
+        fun sample(): List<Color> {
+            val pixels = compose.onNodeWithTag("sky").captureToImage().toPixelMap()
+            return (1..9).flatMap { x -> (1..9).map { y -> pixels[x * pixels.width / 10, y * pixels.height / 10] } }
+        }
+        compose.waitUntil(5000) {
+            compose.mainClock.advanceTimeByFrame()
+            sample().any { it.red - it.green > .2f }
+        }
+        compose.mainClock.advanceTimeBy(1000)
+        val still = sample()
+        compose.mainClock.advanceTimeBy(1000)
+        assertTrue(still == sample())
+        compose.runOnIdle { playing.value = true }
+        compose.mainClock.advanceTimeBy(3200)
+        val moving = sample()
+        assertTrue(still.zip(moving).count { (a,b) -> abs(a.blue - b.blue) > .02f } > 3)
+    }
+
+    @Test fun lightFollowsTouchAndReleases() {
+        compose.setContent {
+            Box(Modifier.size(240.dp, 80.dp).testTag("light").background(Color.DarkGray).spotlight())
+        }
+        val node = compose.onNodeWithTag("light")
+        fun red(): Float {
+            val pixels = node.captureToImage().toPixelMap()
+            return pixels[pixels.width / 4, pixels.height / 2].red
+        }
+        val base = red()
+        node.performTouchInput { down(center.copy(x = center.x / 2)) }
+        compose.waitForIdle()
+        assertTrue(red() > base + .08f)
+        node.performTouchInput { moveTo(center.copy(x = center.x * 1.5f)) }
+        compose.waitForIdle()
+        assertTrue(abs(red() - base) < .03f)
+        node.performTouchInput { up() }
+        compose.waitForIdle()
+        assertTrue(abs(red() - base) < .03f)
+    }
 
     @Test fun straightEdgesBlendIntoTheBackdropWhileTheFaceStillFollowsIt() {
         val blue = Color(0xFF536B83)

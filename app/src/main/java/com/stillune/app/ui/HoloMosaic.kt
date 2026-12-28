@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 @Composable
-internal fun HoloMosaicBackdrop(artwork: Bitmap?, viewport: IntSize, frame: () -> MosaicFrame, modifier: Modifier) {
+internal fun HoloMosaicBackdrop(artwork: Bitmap?, viewport: IntSize, frame: () -> MosaicFrame, modifier: Modifier, flow: Boolean = false) {
     val context = LocalContext.current
     val resources = context.resources
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -55,10 +55,11 @@ internal fun HoloMosaicBackdrop(artwork: Bitmap?, viewport: IntSize, frame: () -
         }
     }
     if (fallback) {
-        StaticMosaic(prepared, viewport, modifier)
+        if (flow) MoonlitBackdrop(prepared, modifier, aurora = true)
+        else StaticMosaic(prepared, viewport, modifier)
         return
     }
-    val view = remember(context) { MosaicSurfaceView(context) { fallback = true } }
+    val view = remember(context, flow) { MosaicSurfaceView(context, flow) { fallback = true } }
     val currentFrame by rememberUpdatedState(frame)
     DisposableEffect(view, lifecycle) {
         view.setActive(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED))
@@ -80,8 +81,8 @@ internal fun HoloMosaicBackdrop(artwork: Bitmap?, viewport: IntSize, frame: () -
     AndroidView(factory = { view }, modifier = modifier)
 }
 
-private class MosaicSurfaceView(context: Context, onFailure: () -> Unit) : GLSurfaceView(context) {
-    private val mosaic = MosaicRenderer(context) { post { onFailure() } }
+private class MosaicSurfaceView(context: Context, private val flow: Boolean, onFailure: () -> Unit) : GLSurfaceView(context) {
+    private val mosaic = MosaicRenderer(context, flow) { post { onFailure() } }
     private var active = true
 
     init {
@@ -116,12 +117,12 @@ private class MosaicSurfaceView(context: Context, onFailure: () -> Unit) : GLSur
         super.onSizeChanged(width, height, oldWidth, oldHeight)
         if (width <= 0 || height <= 0) return
         // Scale the surface as a unit to bound the cost of diffraction on high-density displays.
-        val scale = minOf(1f, sqrt(720_000f / (width.toFloat() * height)))
+        val scale = minOf(1f, sqrt((if (flow) 360_000f else 720_000f) / (width.toFloat() * height)))
         holder.setFixedSize((width * scale).roundToInt().coerceAtLeast(1), (height * scale).roundToInt().coerceAtLeast(1))
     }
 }
 
-private class MosaicRenderer(context: Context, private val reportFailure: () -> Unit) : GLSurfaceView.Renderer {
+private class MosaicRenderer(context: Context, private val flow: Boolean, private val reportFailure: () -> Unit) : GLSurfaceView.Renderer {
     private val resources = context.resources
     @Volatile var frame = MosaicFrame()
     @Volatile var artwork: Bitmap? = null
@@ -135,7 +136,7 @@ private class MosaicRenderer(context: Context, private val reportFailure: () -> 
         glClearColor(.025f, .033f, .064f, 1f)
         uploaded = null
         try {
-            val fragment = resources.openRawResource(R.raw.holo_mosaic_fragment).bufferedReader().use { it.readText() }
+            val fragment = resources.openRawResource(if (flow) R.raw.flow_fragment else R.raw.holo_mosaic_fragment).bufferedReader().use { it.readText() }
             val vertexId = compile(GL_VERTEX_SHADER, VERTEX)
             val fragmentId = compile(GL_FRAGMENT_SHADER, fragment)
             program = glCreateProgram()
@@ -159,7 +160,7 @@ private class MosaicRenderer(context: Context, private val reportFailure: () -> 
             glBufferData(GL_ARRAY_BUFFER, byteCount, buffer, GL_STATIC_DRAW)
             glEnableVertexAttribArray(0)
             glVertexAttribPointer(0, 2, GL_FLOAT, false, 0, 0)
-            uniforms = arrayOf("size", "artworkRatio", "time", "entrance", "energy", "pointer", "waveCount", "waves[0]")
+            uniforms = arrayOf("size", "artworkRatio", "time", "entrance", "energy", "pointer", "waveCount", "waves[0]", "bands")
                 .map { glGetUniformLocation(program, it) }.toIntArray()
             glGenTextures(1, status, 0)
             texture = status[0]
@@ -199,6 +200,7 @@ private class MosaicRenderer(context: Context, private val reportFailure: () -> 
             }
         }
         val scene = frame
+        if (flow) glUniform3f(uniforms[8], scene.bands.low, scene.bands.mid, scene.bands.high)
         glUniform1f(uniforms[2], scene.time)
         glUniform1f(uniforms[3], scene.entrance)
         glUniform1f(uniforms[4], scene.energy)

@@ -19,13 +19,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun MoonlitBackdrop(artwork: Bitmap?, modifier: Modifier = Modifier) {
+internal fun MoonlitBackdrop(artwork: Bitmap?, modifier: Modifier = Modifier,
+                             aurora: Boolean = false, playing: Boolean = false, session: Int = 0) {
     val blurred by produceState<Bitmap?>(null, artwork) {
         value = artwork?.let { withContext(Dispatchers.Default) { blurArtwork(it) } }
     }
     Box(modifier.background(Brush.linearGradient(listOf(Color(0xFFFDFBFA), GlassGround, Color(0xFFDCEAF5))))) {
         blurred?.let {
             Image(it.asImageBitmap(), null, Modifier.matchParentSize().alpha(.30f), contentScale = ContentScale.Crop)
+        }
+        if (aurora && artwork != null) blurred?.let {
+            Aurora(artwork, it, playing, session, Modifier.matchParentSize())
         }
         Canvas(Modifier.matchParentSize()) {
             val highlight = Offset(size.width * .12f, size.height * .13f)

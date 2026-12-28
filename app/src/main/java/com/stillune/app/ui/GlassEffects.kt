@@ -67,11 +67,12 @@ private val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { null
 
 /** Record only the environment, never controls or glass itself, so sampling cannot recurse. */
 @Composable
-internal fun GlassScene(artwork: android.graphics.Bitmap?, content: @Composable BoxScope.() -> Unit) {
+internal fun GlassScene(artwork: android.graphics.Bitmap?, aurora: Boolean = false, playing: Boolean = false,
+                        session: Int = 0, content: @Composable BoxScope.() -> Unit) {
     val backdrop = rememberGlassBackdrop()
     CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
         Box(Modifier.fillMaxSize()) {
-            MoonlitBackdrop(artwork, backdrop.capture(Modifier.matchParentSize()))
+            MoonlitBackdrop(artwork, backdrop.capture(Modifier.matchParentSize()), aurora, playing, session)
             content()
         }
     }
@@ -178,7 +179,7 @@ internal fun Modifier.glassPanel(
                 this@onDrawWithContent.drawContent()
             }
         }
-    }.clip(SquircleShape(radius))
+    }.clip(SquircleShape(radius)).spotlight()
 }
 
 private fun DrawScope.drawBackdrop(backdrop: GlassBackdrop, origin: Offset) {

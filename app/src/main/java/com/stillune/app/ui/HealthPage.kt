@@ -184,7 +184,7 @@ internal fun HearingContent(
         }
         item { HearingSectionTitle("耳机与环境") }
         item {
-            Row(Modifier.fillMaxWidth().clickable(onClick = onProfile).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().spotlight().clickable(onClick = onProfile).padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Headphones, null, tint = InkBlue, modifier = Modifier.size(24.dp))
                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     Text(settings.headphoneName.ifBlank { "填写耳机档案" }, color = InkAccent, fontSize = 16.sp)

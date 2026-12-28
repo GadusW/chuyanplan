@@ -6,6 +6,25 @@ import org.junit.Test
 import kotlin.math.*
 
 class ImmersionDynamicsTest {
+    @Test fun flowSeparatesBandsAndSettlesAfterTouch() {
+        fun tone(hz: Int) = flowBands(ByteArray(512) {
+            (128 + 26 * sin(2 * PI * hz * it / 48000)).toInt().toByte()
+        }, 48000)
+        assertTrue(tone(90).low > tone(900).low)
+        assertTrue(tone(900).mid > tone(90).mid)
+        assertTrue(tone(9000).high > tone(900).high)
+        assertEquals(FlowBands(), flowBands(ByteArray(512) { 128.toByte() }, 48000))
+        assertEquals(ImmersionStyle.FLOW, ImmersionStyle.fromSavedName("FLOW"))
+        val flow = FlowMotion()
+        repeat(20) {
+            flow.touch(.2f, .4f)
+            val frame = flow.advance(.05f, true, Tilt(), .5f, tone(90))
+            assertTrue(frame.waves.size in 1..4)
+        }
+        repeat(40) { flow.advance(.05f, false, Tilt(), 0f, FlowBands()) }
+        assertFalse(flow.active)
+    }
+
     @Test fun uprightHoldingUsesLocalPoseWithoutEulerFlips() {
         // Start exactly at world pitch 90 degrees, where absolute Euler roll is ambiguous.
         val origin = floatArrayOf(1f,0f,0f, 0f,0f,-1f, 0f,1f,0f)

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.rounded.NoteAdd
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -288,6 +289,9 @@ internal fun LyricsPane(lyrics: Lyrics, positionMs: Long, hasTrack: Boolean, onS
                         compact: Boolean = false, cardBack: Boolean = false) {
     val list = rememberLazyListState()
     val current = lyrics.activeIndex(positionMs)
+    val dragging by list.interactionSource.collectIsDraggedAsState()
+    var browsing by remember(lyrics, current) { mutableStateOf(false) }
+    LaunchedEffect(dragging, current) { if (dragging) browsing = true }
     // Do not interrupt a user's scroll. Following resumes on the next line change after the gesture.
     LaunchedEffect(current, lyrics) {
         if (!list.isScrollInProgress && current >= 0) list.animateScrollToItem((current - 1).coerceAtLeast(0))
@@ -317,7 +321,9 @@ internal fun LyricsPane(lyrics: Lyrics, positionMs: Long, hasTrack: Boolean, onS
         itemsIndexed(lyrics.lines, key = { index, _ -> index }) { index, line ->
             val active = !lyrics.synced || index == current
             val color by animateColorAsState(if (active) InkAccent else InkMuted, tween(240), label = "lyric-highlight")
-            Text(line.text, Modifier.fillMaxWidth().clip(SquircleShape(8.dp))
+            Text(line.text, Modifier.fillMaxWidth()
+                .lyricFocus(index - current, lyrics.synced && current >= 0 && !browsing && !dragging)
+                .clip(SquircleShape(8.dp))
                 .then(if (cardBack && onReturnToCover != null) Modifier.combinedClickable(
                     onClickLabel = "返回封面", onClick = onReturnToCover,
                     onLongClickLabel = "跳转到这句歌词", onLongClick = line.timeMs?.let { time -> { onSeek(time) } }

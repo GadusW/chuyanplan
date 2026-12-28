@@ -85,7 +85,7 @@ internal fun KnowledgeShelf(
                         TextButton(onClick = { query = ""; filter = "全部" }) { Text("查看全部知识") }
                     }
                     items(articles, key = { it.id }) { article ->
-                        Column(Modifier.fillMaxWidth().clickable { onRead(article.id) }.padding(vertical = 8.dp)) {
+                        Column(Modifier.fillMaxWidth().spotlight().clickable { onRead(article.id) }.padding(vertical = 8.dp)) {
                             Text(article.tags.joinToString(" · "), color = InkBlue, fontSize = 12.sp)
                             Text(article.title, Modifier.padding(top = 8.dp), color = InkAccent, fontSize = 19.sp, lineHeight = 29.sp)
                             Text("约 ${readingMinutes(article)} 分钟" + if (article.id in state.read) " · 已读" else "",

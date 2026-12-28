@@ -112,18 +112,22 @@ class ImmersionUiTest {
         assertTrue("Ripples must visibly react to the audio attack", changes > 20)
     }
 
-    @Test fun mosaicGpuRespondsToMusicAndSilentHandMotionAndRespectsReducedMotion() {
+    @Test fun mosaicGpuRespondsToMusicAndSilentHandMotionAndRespectsReducedMotion() = checkGpu(ImmersionStyle.HOLO_MOSAIC)
+
+    @Test fun flowGpuRespondsToMusicAndSilentHandMotionAndRespectsReducedMotion() = checkGpu(ImmersionStyle.FLOW)
+
+    private fun checkGpu(style: ImmersionStyle) {
         compose.mainClock.autoAdvance = false
         var root: View? = null
         var audio by mutableStateOf(AudioEnergy(available = true))
         var tilt by mutableStateOf(Tilt(available = true))
-        var playing by mutableStateOf(true)
+        var playing by mutableStateOf(style != ImmersionStyle.FLOW)
         var reduced by mutableStateOf(false)
         val artwork = stripedArtwork(markEdges = true)
         compose.setContent { StilluneTheme {
             val view = LocalView.current
             SideEffect { root = view.rootView }
-            ImmersiveScene(PlaybackState(playing = playing), artwork, ImmersionStyle.HOLO_MOSAIC,
+            ImmersiveScene(PlaybackState(playing = playing), artwork, style,
                 tilt, audio, reducedMotion = reduced, audioAllowed = true,
                 onStyle = {}, onToggle = {}, onPrevious = {}, onNext = {}, onSeek = {}, onExit = {})
         } }
@@ -157,7 +161,7 @@ class ImmersionUiTest {
                 val hasCover = (image.height * 2 / 5 until image.height / 2 step 13).any { y ->
                     (image.width / 4 until image.width * 3 / 4 step 7).any { x ->
                         val pixel = image.getPixel(x, y)
-                        maxOf(Color.red(pixel), Color.blue(pixel)) - Color.green(pixel) > 85
+                        maxOf(Color.red(pixel), Color.blue(pixel)) - Color.green(pixel) > (if (style == ImmersionStyle.FLOW) 30 else 85)
                     }
                 }
                 if (hasCover) {
@@ -167,6 +171,7 @@ class ImmersionUiTest {
             reference != null
         }
         val quiet = checkNotNull(reference)
+        compose.runOnIdle { playing = true }
         compose.runOnIdle { audio = AudioEnergy(.5f, true, level = 1f, onset = 1f, beatId = 1L) }
         compose.mainClock.advanceTimeBy(340)
         compose.waitUntil(8_000) { capture()?.let { differences(quiet, it) > 35 } == true }
@@ -315,7 +320,7 @@ class ImmersionUiTest {
         compose.onNodeWithContentDescription("体感沉浸画面").performTouchInput { click(center) }
         compose.mainClock.advanceTimeBy(350)
         repeat(8) {
-            listOf("节奏波纹","全息马赛克","封面视差").forEach { label ->
+            listOf("节奏波纹","全息马赛克","流光","封面视差").forEach { label ->
                 compose.onNodeWithText(label).performClick()
                 compose.mainClock.advanceTimeBy(120)
             }

@@ -10,7 +10,8 @@ internal data class MosaicFrame(
     val energy: Float = 0f,
     val lightX: Float = 0f,
     val lightY: Float = 0f,
-    val waves: List<MosaicWave> = emptyList()
+    val waves: List<MosaicWave> = emptyList(),
+    val bands: FlowBands = FlowBands()
 )
 
 internal class HoloMosaicMotion {

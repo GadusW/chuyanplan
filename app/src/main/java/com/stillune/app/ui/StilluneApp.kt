@@ -133,7 +133,9 @@ fun StilluneApp(
     val albumColumns = ((LocalConfiguration.current.screenWidthDp - 48) / 152).coerceIn(2, 5)
     val destination = if (healthOpen) 2 else if (playerOpen) 1 else 0
     val entry = remember(destination) { PageEntry(destination, navOrigin) }
-    GlassScene(artwork) {
+    val analysisMode by model.analysisMode.collectAsStateWithLifecycle()
+    GlassScene(artwork, aurora = destination == 1 && !immersive && !analysisMode,
+        playing = playback.playing, session = playback.audioSessionId) {
     Scaffold(containerColor = Color.Transparent, contentColor = MaterialTheme.colorScheme.onBackground,
         snackbarHost = { SnackbarHost(snackbar) },
         contentWindowInsets = if (fullScreen || immersive) WindowInsets(0, 0, 0, 0) else WindowInsets.safeDrawing,
@@ -306,13 +308,14 @@ fun StilluneApp(
                             Text(when(choice) {
                                 ImmersionStyle.PARALLAX -> "倾斜手机，让封面轻轻浮动"
                                 ImmersionStyle.RIPPLES -> "真实播放能量与手部运动，化作柔和波纹"
+                                ImmersionStyle.FLOW -> "指尖拨动封面色，随音乐和倾斜流转"
                                 ImmersionStyle.HOLO_MOSAIC -> "封面铺成镀铬砖面，重音推光，轻摇掀砖"
                             }, color = InkMuted, fontSize = 12.sp, lineHeight = 19.sp)
                         }
                     }
                 }
             }
-            Text("波纹与粒子需 Android 的播放波形权限（系统称为“录音”）。仅读取本应用播放会话，不采集麦克风；未授权时保留倾斜效果。", color = InkMuted, fontSize = 12.sp, lineHeight = 19.sp)
+            Text("波纹、马赛克与流光需 Android 的播放波形权限（系统称为“录音”）。仅读取本应用播放会话，不采集麦克风；未授权时保留倾斜效果。", color = InkMuted, fontSize = 12.sp, lineHeight = 19.sp)
             Button(onClick = { immersionChooser = false; immersive = true }, modifier = Modifier.fillMaxWidth()) { Text("进入沉浸") }
         }
     }
@@ -402,7 +405,7 @@ private fun LibraryAlbumCard(key: String, tracks: List<Track>, loadArtwork: susp
         }
     }
     Column(modifier.clip(SquircleShape(16.dp)).background(Color.White.copy(alpha = .42f))
-        .clickable(onClick = onClick).padding(8.dp)) {
+        .spotlight().clickable(onClick = onClick).padding(8.dp)) {
         AlbumArtwork(cover, null, Modifier.fillMaxWidth().aspectRatio(1f).clip(SquircleShape(12.dp)))
         Column(Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 4.dp)) {
             Text(LibraryGrouping.label(key, "专辑"), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

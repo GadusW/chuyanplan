@@ -95,6 +95,9 @@ internal fun ImmersiveScene(state: PlaybackState, artwork: Bitmap?, style: Immer
     val mosaic = remember(style, state.track?.uri, reducedMotion) {
         if (style == ImmersionStyle.HOLO_MOSAIC && !reducedMotion) HoloMosaicMotion() else null
     }
+    val flow = remember(style, state.track?.uri, reducedMotion) {
+        if (style == ImmersionStyle.FLOW && !reducedMotion) FlowMotion() else null
+    }
     val water = remember(style, state.track?.uri, reducedMotion) {
         if (style == ImmersionStyle.RIPPLES && !reducedMotion) {
             WaterSurface(if (Build.VERSION.SDK_INT >= 33) CurlWake() else null)
@@ -133,14 +136,16 @@ internal fun ImmersiveScene(state: PlaybackState, artwork: Bitmap?, style: Immer
                     beatId = audio.beatId
                     water?.advance(dt, smooth, level, impulse)
                     frame.value = SceneFrame(level, smooth, fullDetail, water?.revision ?: 0L,
-                        mosaic?.advance(dt, smooth, level, impulse) ?: MosaicFrame())
+                        flow?.advance(dt, currentPlaying, smooth, level,
+                            if (currentPlaying && fresh) audio.bands else FlowBands())
+                            ?: mosaic?.advance(dt, smooth, level, impulse) ?: MosaicFrame())
                 }
                 // Active motion is display-synchronised, without an extra 24 ms throttle.
                 val latestTilt = tiltState?.value ?: currentTilt
                 if (!currentPlaying && latestTilt.motion < .005f &&
                     abs(latestTilt.x - frame.value.tilt.x) + abs(latestTilt.y - frame.value.tilt.y) < .001f &&
                     frame.value.energy < .001f && water?.active != true && water?.wake?.active != true &&
-                    mosaic?.active != true) delay(80)
+                    mosaic?.active != true && flow?.active != true) delay(80)
             }
         }
     }
@@ -166,7 +171,14 @@ internal fun ImmersiveScene(state: PlaybackState, artwork: Bitmap?, style: Immer
         val controlMaxHeight = (maxHeight - 24.dp).coerceAtLeast(160.dp)
         val viewport = IntSize(constraints.maxWidth, constraints.maxHeight)
         SideEffect { water?.resize(viewport.width, viewport.height) }
-        Box(Modifier.matchParentSize().pointerInput(Unit) {
+        Box(Modifier.matchParentSize().pointerInput(flow) {
+            if (flow != null) awaitPointerEventScope {
+                while (true) {
+                    val touch = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.pressed }
+                    if (touch != null) flow.touch(touch.position.x / size.width, 1f - touch.position.y / size.height)
+                }
+            }
+        }.pointerInput(Unit) {
             detectTapGestures(onTap = {
                 if (taps.tap(SystemClock.uptimeMillis())) exit()
                 else { controls = true; activity() }
@@ -174,6 +186,8 @@ internal fun ImmersiveScene(state: PlaybackState, artwork: Bitmap?, style: Immer
         }) {
             if (style == ImmersionStyle.RIPPLES) {
                 RippleBackdrop(artwork, viewport, frame, water, Modifier.matchParentSize())
+            } else if (style == ImmersionStyle.FLOW) {
+                HoloMosaicBackdrop(artwork, viewport, { frame.value.mosaic }, Modifier.matchParentSize(), flow = true)
             } else if (style == ImmersionStyle.HOLO_MOSAIC) {
                 HoloMosaicBackdrop(artwork, viewport, { frame.value.mosaic }, Modifier.matchParentSize())
             } else {

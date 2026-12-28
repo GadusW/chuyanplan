@@ -42,7 +42,7 @@ class TripleTapGate {
 }
 
 enum class ImmersionStyle(val title: String) {
-    PARALLAX("封面视差"), RIPPLES("节奏波纹"), HOLO_MOSAIC("全息马赛克");
+    PARALLAX("封面视差"), RIPPLES("节奏波纹"), HOLO_MOSAIC("全息马赛克"), FLOW("流光");
 
     companion object {
         fun fromSavedName(name: String): ImmersionStyle =
@@ -53,7 +53,7 @@ enum class ImmersionStyle(val title: String) {
 data class Tilt(val x: Float = 0f, val y: Float = 0f, val motion: Float = 0f, val available: Boolean = false,
     val shakeX: Float = 0f, val shakeY: Float = 0f)
 data class AudioEnergy(val rms: Float = 0f, val available: Boolean = false, val message: String? = null,
-    val level: Float = 0f, val onset: Float = 0f, val beatId: Long = 0L, val capturedNanos: Long = 0L)
+    val level: Float = 0f, val onset: Float = 0f, val beatId: Long = 0L, val capturedNanos: Long = 0L, val bands: FlowBands = FlowBands())
 
 /** Sample-domain transient detector, not a BPM clock. Never invents beats between samples. */
 class RhythmEnvelope {
